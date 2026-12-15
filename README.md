@@ -6,7 +6,7 @@ Code from [this video](https://youtu.be/PA8d4u5T4BM?si=83GTMI449kCsgb4B) — sha
 
 Open the [GitHub Pages heatmap app](https://aditya06vinod.github.io/running-heatmap-2.0/), choose your Strava export ZIP, and generate a map in your browser. The ZIP is processed locally and is not uploaded. Map tiles are requested from OpenStreetMap.
 
-The Pages version supports FIT, compressed FIT, and GPX tracks. For the full Python workflow, including notebook use, continue with the local setup below.
+The Pages version supports FIT, compressed FIT, and GPX tracks in current Chrome, Edge, or Firefox browsers. For the full Python workflow, including notebook use, continue with the local setup below.
 
 Turns a Strava data export into an interactive heatmap. No API needed - just the zip file Strava lets you download.
 

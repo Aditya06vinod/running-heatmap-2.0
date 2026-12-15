@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { deflateRawSync } from "node:zlib";
 import { parseCsv, parseFit, readZip } from "../site/core.mjs";
 
 test("CSV parser keeps commas and escaped quotes inside fields", () => {
@@ -88,4 +89,45 @@ test("ZIP reader extracts stored entries using the central directory", async () 
 
   const files = await readZip(zip.buffer);
   assert.equal(new TextDecoder().decode(files.get("activities.csv")), "Activity Type\nRun\n");
+});
+
+test("ZIP reader inflates deflated entries", async () => {
+  const name = new TextEncoder().encode("activities/a.fit.gz");
+  const content = new TextEncoder().encode("fit-track-data");
+  const compressed = deflateRawSync(content);
+  const local = new Uint8Array(30 + name.length + compressed.length);
+  const localView = new DataView(local.buffer);
+  localView.setUint32(0, 0x04034b50, true);
+  localView.setUint16(6, 0, true);
+  localView.setUint16(8, 8, true);
+  localView.setUint32(18, compressed.length, true);
+  localView.setUint32(22, content.length, true);
+  localView.setUint16(26, name.length, true);
+  local.set(name, 30);
+  local.set(compressed, 30 + name.length);
+
+  const central = new Uint8Array(46 + name.length);
+  const centralView = new DataView(central.buffer);
+  centralView.setUint32(0, 0x02014b50, true);
+  centralView.setUint16(10, 8, true);
+  centralView.setUint32(20, compressed.length, true);
+  centralView.setUint32(24, content.length, true);
+  centralView.setUint16(28, name.length, true);
+  centralView.setUint32(42, 0, true);
+  central.set(name, 46);
+
+  const end = new Uint8Array(22);
+  const endView = new DataView(end.buffer);
+  endView.setUint32(0, 0x06054b50, true);
+  endView.setUint16(8, 1, true);
+  endView.setUint16(10, 1, true);
+  endView.setUint32(12, central.length, true);
+  endView.setUint32(16, local.length, true);
+  const zip = new Uint8Array(local.length + central.length + end.length);
+  zip.set(local);
+  zip.set(central, local.length);
+  zip.set(end, local.length + central.length);
+
+  const files = await readZip(zip.buffer);
+  assert.equal(new TextDecoder().decode(files.get("activities/a.fit.gz")), "fit-track-data");
 });
