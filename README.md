@@ -1,4 +1,4 @@
-# Running Heatmap
+# Running Heatmap (https://github.com/moresamwilson/running-heatmap)
 
 Code from [this video](https://youtu.be/PA8d4u5T4BM?si=83GTMI449kCsgb4B) — shared by request.
 
