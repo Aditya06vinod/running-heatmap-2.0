@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101318">
+  <title>Running Heatmap</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <a class="brand" href="./">RUNNING <span>HEATMAP</span></a>
+      <a class="source" href="https://github.com/Aditya06vinod/running-heatmap-2.0">Source on GitHub ↗</a>
+    </header>
+
+    <section class="intro">
+      <p class="eyebrow">YOUR ROUTES, YOUR BROWSER</p>
+      <h1>See where you move.</h1>
+      <p class="lede">Turn a Strava data export into an interactive map of your activities.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="upload-heading">
+      <h2 id="upload-heading">Choose your Strava export</h2>
+      <p class="muted">Select the ZIP file you downloaded from Strava. FIT, compressed FIT, and GPX tracks are supported.</p>
+      <label id="dropzone" class="dropzone">
+        <input id="file" type="file" accept=".zip,application/zip">
+        <span class="upload-icon" aria-hidden="true">↑</span>
+        <span id="filename" class="drop-title">Drop your export here or <u>browse files</u></span>
+        <span class="muted small">ZIP file · processed in this browser</span>
+      </label>
+
+      <div class="controls">
+        <fieldset>
+          <legend>Activity types</legend>
+          <label><input type="checkbox" name="type" value="Run" checked> Run</label>
+          <label><input type="checkbox" name="type" value="Walk" checked> Walk</label>
+          <label><input type="checkbox" name="type" value="Ride" checked> Ride</label>
+          <label><input type="checkbox" name="type" value="Hike"> Hike</label>
+        </fieldset>
+        <label class="date-field">From <input id="date-from" type="date"></label>
+        <label class="date-field">To <input id="date-to" type="date"></label>
+        <label class="date-field radius">Home radius <span><input id="radius" type="number" value="15" min="1" max="500"> km</span></label>
+        <button id="generate" type="button" disabled>Generate map</button>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+      <p class="privacy"><strong>Privacy:</strong> Your Strava ZIP is read locally and never uploaded. Map tiles come from OpenStreetMap, which receives the usual map-tile requests for the area you view.</p>
+    </section>
+
+    <section id="results" class="results" hidden>
+      <div class="result-heading">
+        <div>
+          <p class="eyebrow">YOUR HEATMAP</p>
+          <h2 id="stats">—</h2>
+        </div>
+        <label class="layer-picker">Map layer
+          <select id="layer">
+            <option value="frequency">Frequency</option>
+            <option value="frequency-log">Frequency · log scale</option>
+            <option value="pace">Average pace</option>
+            <option value="heart-rate">Average heart rate</option>
+            <option value="gradient">Gradient</option>
+            <option value="gradient-change">Gradient change</option>
+          </select>
+        </label>
+      </div>
+      <div class="map-frame">
+        <div id="map" role="region" aria-label="Activity heatmap"></div>
+        <div id="legend" class="legend"></div>
+      </div>
+      <p class="muted small map-note">Frequency counts GPS samples in each map cell (a proxy for time on a route, not distinct passes).</p>
+    </section>
+
+    <footer><span>Made for exploring, not tracking.</span><a href="https://github.com/Aditya06vinod/running-heatmap-2.0">MIT licensed</a></footer>
+  </main>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
