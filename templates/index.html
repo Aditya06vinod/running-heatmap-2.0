@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Running Heatmap</title>
+  <style>
+    :root {
+      --bg: #0d0e11;
+      --surface: #16181d;
+      --border: #262932;
+      --text: #eef0f4;
+      --muted: #8b92a0;
+      --accent: #fc4c02;
+      --accent-hover: #e04300;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 16px;
+    }
+    .container { width: 100%; max-width: 960px; }
+    header { margin-bottom: 24px; }
+    h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .dropzone {
+      border: 1.5px dashed var(--border);
+      border-radius: 10px;
+      padding: 28px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone.dragover, .dropzone:hover {
+      border-color: var(--accent);
+      background: rgba(252, 76, 2, 0.04);
+    }
+    .dropzone input { display: none; }
+    .dropzone-title { font-size: 14px; font-weight: 500; }
+    .dropzone-hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 16px;
+      align-items: flex-end;
+    }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill input { display: none; }
+    .pill span {
+      display: inline-block;
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+    .pill input:checked + span {
+      border-color: var(--accent);
+      color: var(--text);
+      background: rgba(252, 76, 2, 0.14);
+    }
+    input[type="date"], input[type="number"] {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-size: 12px;
+      color-scheme: dark;
+    }
+    input[type="number"] { width: 84px; }
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-left: auto;
+      transition: background 0.15s;
+    }
+    .btn:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      font-size: 12px;
+      border-radius: 6px;
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .btn-ghost:hover { border-color: var(--muted); }
+    .status {
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--muted);
+      display: none;
+    }
+    .status.error { color: #f87171; }
+    .result-wrap { margin-top: 20px; display: none; }
+    .result-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .stats { font-size: 12px; color: var(--muted); }
+    .actions { display: flex; gap: 8px; }
+    iframe {
+      width: 100%;
+      height: 70vh;
+      min-height: 480px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #000;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Running Heatmap</h1>
+      <p class="subtitle">Upload a Strava export <code>.zip</code> to generate an interactive frequency, pace, heart rate &amp; gradient map.</p>
+    </header>
+
+    <form id="form" class="card">
+      <div id="dropzone" class="dropzone">
+        <input id="fileInput" type="file" name="file" accept=".zip" />
+        <div id="fileLabel" class="dropzone-title">Drop your Strava export <code>.zip</code> here, or click to browse</div>
+        <div class="dropzone-hint">Supports .fit.gz, .fit, and .gpx tracks inside activities.csv</div>
+      </div>
+
+      <div class="controls">
+        <div class="field">
+          <label>Activities</label>
+          <div class="pills">
+            <label class="pill"><input type="checkbox" name="types" value="Run" checked /><span>Run</span></label>
+            <label class="pill"><input type="checkbox" name="types" value="Walk" checked /><span>Walk</span></label>
+            <label class="pill"><input type="checkbox" name="types" value="Ride" checked /><span>Ride</span></label>
+            <label class="pill"><input type="checkbox" name="types" value="Hike" /><span>Hike</span></label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="dateFrom">From</label>
+          <input id="dateFrom" type="date" name="date_from" />
+        </div>
+
+        <div class="field">
+          <label for="dateTo">To</label>
+          <input id="dateTo" type="date" name="date_to" />
+        </div>
+
+        <div class="field">
+          <label for="radiusKm">Radius (km)</label>
+          <input id="radiusKm" type="number" name="radius_km" value="15" min="1" max="500" />
+        </div>
+
+        <button id="submitBtn" class="btn" type="submit">Generate Heatmap</button>
+      </div>
+
+      <div id="status" class="status"></div>
+    </form>
+
+    <div id="resultWrap" class="result-wrap">
+      <div class="result-bar">
+        <div id="stats" class="stats"></div>
+        <div class="actions">
+          <a id="openLink" class="btn-ghost" target="_blank" rel="noopener">Open Fullscreen</a>
+          <a id="downloadLink" class="btn-ghost">Download HTML</a>
+        </div>
+      </div>
+      <iframe id="mapFrame" title="Generated Heatmap"></iframe>
+    </div>
+  </div>
+
+  <script>
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+    const fileLabel = document.getElementById("fileLabel");
+    const form = document.getElementById("form");
+    const submitBtn = document.getElementById("submitBtn");
+    const statusEl = document.getElementById("status");
+    const resultWrap = document.getElementById("resultWrap");
+    const statsEl = document.getElementById("stats");
+    const mapFrame = document.getElementById("mapFrame");
+    const openLink = document.getElementById("openLink");
+    const downloadLink = document.getElementById("downloadLink");
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files.length) {
+        fileInput.files = e.dataTransfer.files;
+        fileLabel.textContent = e.dataTransfer.files[0].name;
+      }
+    });
+    fileInput.addEventListener("change", () => {
+      if (fileInput.files.length) fileLabel.textContent = fileInput.files[0].name;
+    });
+
+    function setStatus(msg, isError = false) {
+      statusEl.textContent = msg;
+      statusEl.className = isError ? "status error" : "status";
+      statusEl.style.display = msg ? "block" : "none";
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!fileInput.files.length) {
+        setStatus("Select a Strava export .zip file first.", true);
+        return;
+      }
+      submitBtn.disabled = true;
+      setStatus("Extracting & generating heatmap… this can take a moment for large exports.");
+      resultWrap.style.display = "none";
+
+      try {
+        const res = await fetch("/generate", { method: "POST", body: new FormData(form) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to generate heatmap.");
+
+        const s = data.stats;
+        statsEl.textContent = `${s.tracks} tracks · ${s.points.toLocaleString()} GPS points · ${s.grid} px`;
+        openLink.href = data.view_url;
+        downloadLink.href = data.download_url;
+        mapFrame.src = data.view_url;
+        resultWrap.style.display = "block";
+        setStatus("");
+      } catch (err) {
+        setStatus(err.message, true);
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
