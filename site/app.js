@@ -5,6 +5,8 @@ const filename = document.querySelector("#filename");
 const dropzone = document.querySelector("#dropzone");
 const generateButton = document.querySelector("#generate");
 const status = document.querySelector("#status");
+const loading = document.querySelector("#loading");
+const uploadPanel = document.querySelector(".upload-panel");
 const resultSection = document.querySelector("#results");
 const layerSelect = document.querySelector("#layer");
 let map;
@@ -28,16 +30,20 @@ layerSelect.addEventListener("change", renderLayer);
 
 function selectFile(file) {
   selectedFile = file?.name.toLowerCase().endsWith(".zip") ? file : null;
+  dropzone.classList.toggle("has-file", Boolean(selectedFile));
+  dropzone.classList.toggle("invalid-file", Boolean(file && !selectedFile));
   filename.textContent = file
     ? (selectedFile ? file.name : "Please choose a .zip file")
     : "Drop your export here or browse files";
   generateButton.disabled = !selectedFile;
-  setStatus(selectedFile ? "" : file ? "Only Strava ZIP exports are supported." : "");
+  setStatus(selectedFile ? "" : file ? "Only Strava ZIP exports are supported." : "", Boolean(file && !selectedFile));
 }
 
-function setStatus(message, isError = false) {
+function setStatus(message, isError = false, isLoading = false) {
   status.textContent = message;
   status.classList.toggle("error", isError);
+  loading.hidden = !isLoading;
+  uploadPanel.setAttribute("aria-busy", String(isLoading));
 }
 
 function findFile(files, name) {
@@ -70,7 +76,7 @@ async function generate() {
   if (!selectedFile) return;
   generateButton.disabled = true;
   resultSection.hidden = true;
-  setStatus("Reading your export locally…");
+  setStatus("Reading your export locally…", false, true);
   try {
     const files = await readZip(await selectedFile.arrayBuffer());
     const csvEntry = Array.from(files.entries()).find(([path]) => path.endsWith("/activities.csv") || path === "activities.csv");
@@ -91,7 +97,7 @@ async function generate() {
       return types.has(type) && date && (!from || date >= from) && (!to || date <= to) && activity.Filename;
     });
     for (let i = 0; i < eligible.length; i += 1) {
-      if (i % 5 === 0) setStatus(`Reading activity ${i + 1} of ${eligible.length}…`);
+      if (i % 5 === 0) setStatus(`Reading activity ${i + 1} of ${eligible.length}…`, false, true);
       const activity = eligible[i];
       const data = findFile(files, activity.Filename);
       if (!data) continue;
