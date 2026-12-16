@@ -4,7 +4,7 @@ Code from [this video](https://youtu.be/PA8d4u5T4BM?si=83GTMI449kCsgb4B) — sha
 
 ## Use it online
 
-Open the [GitHub Pages heatmap app](https://aditya06vinod.github.io/running-heatmap-2.0/), choose your Strava export ZIP, and generate a map in your browser. The ZIP is processed locally and is not uploaded. Map tiles are requested from OpenStreetMap.
+Open the [GitHub Pages heatmap app](https://aditya06vinod.github.io/running-heatmap-2.0/). Use its link to Strava My Account to request your account archive; when Strava emails you the ZIP, choose it in the app and generate a map in your browser. The ZIP is processed locally and is not uploaded. Map tiles are requested from OpenStreetMap. Strava still requires its own export request and does not provide the full archive directly through this app.
 
 The Pages version supports FIT, compressed FIT, and GPX tracks in current Chrome, Edge, or Firefox browsers. For the full Python workflow, including notebook use, continue with the local setup below.
 
