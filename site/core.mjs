@@ -118,6 +118,7 @@ export function parseFit(buffer) {
     if (!def) throw new Error("The FIT file is missing a message definition.");
     const values = new Map();
     for (const field of def.fields) {
+      if (compressed && field.number === 253) continue;
       if (offset + field.size > dataEnd) {
         offset = dataEnd;
         break;
@@ -126,7 +127,7 @@ export function parseFit(buffer) {
       values.set(field.number, value);
       offset += field.size;
     }
-    if (developer) offset += def.developerFields.reduce((total, size) => total + size, 0);
+    offset += def.developerFields.reduce((total, size) => total + size, 0);
     if (def.globalType !== 20) continue;
 
     let timestamp = values.get(253);

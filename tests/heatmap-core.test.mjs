@@ -3,6 +3,26 @@ import assert from "node:assert/strict";
 import { deflateRawSync } from "node:zlib";
 import { parseCsv, parseFit, readZip } from "../site/core.mjs";
 
+function makeFit(body) {
+  const fit = new Uint8Array(14 + body.length + 2);
+  fit[0] = 14;
+  fit[1] = 0x10;
+  new DataView(fit.buffer).setUint32(4, body.length, true);
+  fit.set(new TextEncoder().encode(".FIT"), 8);
+  fit.set(body, 14);
+  return fit.buffer;
+}
+
+function fitRecord(lat, lon, timestamp, { compressed = false, developer = [] } = {}) {
+  const record = new Uint8Array(8 + (compressed ? 0 : 4) + developer.length);
+  const view = new DataView(record.buffer);
+  view.setInt32(0, Math.round(lat * 2 ** 31 / 180), true);
+  view.setInt32(4, Math.round(lon * 2 ** 31 / 180), true);
+  if (!compressed) view.setUint32(8, timestamp, true);
+  record.set(developer, compressed ? 8 : 12);
+  return [compressed ? 0x80 | (timestamp & 0x1f) : 0, ...record];
+}
+
 test("CSV parser keeps commas and escaped quotes inside fields", () => {
   const rows = parseCsv('\uFEFFActivity Type,Activity Name,Filename\r\nRun,"Park, ""loop""",activities/a.fit\r\n');
   assert.deepEqual(rows, [{
@@ -50,6 +70,32 @@ test("FIT parser decodes coordinates, heart rate, altitude, speed, and timestamp
   assert.equal(points[0].alt, 20);
   assert.equal(points[0].speed, 3);
   assert.equal(points[1].time - points[0].time, 1);
+});
+
+test("FIT parser omits the timestamp field from compressed timestamp records", () => {
+  const body = [0x40, 0, 0, 20, 0, 3, 0, 4, 0x85, 1, 4, 0x85, 253, 4, 0x86];
+  body.push(...fitRecord(37.5, -122.2, 1000));
+  body.push(...fitRecord(37.5001, -122.1999, 1001, { compressed: true }));
+  body.push(...fitRecord(37.5002, -122.1998, 1002));
+
+  const points = parseFit(makeFit(body));
+  assert.equal(points.length, 3);
+  assert.ok(Math.abs(points[1].lat - 37.5001) < 0.00001);
+  assert.ok(Math.abs(points[1].lon + 122.1999) < 0.00001);
+  assert.equal(points[1].time - points[0].time, 1);
+  assert.ok(Math.abs(points[2].lat - 37.5002) < 0.00001);
+  assert.equal(points[2].time - points[1].time, 1);
+});
+
+test("FIT parser consumes developer fields using the message definition", () => {
+  const body = [0x60, 0, 0, 20, 0, 3, 0, 4, 0x85, 1, 4, 0x85, 253, 4, 0x86, 1, 7, 2, 0];
+  body.push(...fitRecord(37.5, -122.2, 1000, { developer: [1, 2] }));
+  body.push(...fitRecord(37.5001, -122.1999, 1001, { developer: [3, 4] }));
+
+  const points = parseFit(makeFit(body));
+  assert.equal(points.length, 2);
+  assert.equal(points[1].time - points[0].time, 1);
+  assert.ok(Math.abs(points[1].lat - 37.5001) < 0.00001);
 });
 
 test("ZIP reader extracts stored entries using the central directory", async () => {
